@@ -39,7 +39,11 @@ class IndexingService:
         if self.api_key and genai:
             genai.configure(api_key=self.api_key)
         
-        self.contradiction_detector = contradiction_detector
+        # Initialize contradiction detector if not provided
+        if contradiction_detector is None:
+            self.contradiction_detector = ContradictionDetector(api_key=self.api_key)
+        else:
+            self.contradiction_detector = contradiction_detector
         
         if tiktoken:
             self.tokenizer = tiktoken.get_encoding("cl100k_base")
@@ -61,11 +65,13 @@ class IndexingService:
         subject_name: str,
         course_id: str,
         institution_id: str,
-        check_contradictions: bool = False
+        check_contradictions: bool = True
     ) -> IndexingResult:
         """
         Extract text from PDF, chunk it, generate embeddings, and store in vector database.
-        Optionally check for contradictions.
+        Automatically runs contradiction detection after indexing (can be disabled for testing).
+        
+        Requirements: 9.1 - Run contradiction detection after chunks are indexed
         """
         try:
             # 1. Extract Text
@@ -78,11 +84,6 @@ class IndexingService:
             if not chunks:
                 return IndexingResult(success=False, chunk_count=0, collection_id="", errors=["Failed to create chunks"])
 
-            # 2.5 Contradiction Detection (Optional)
-            contradictions = []
-            if check_contradictions and self.contradiction_detector:
-                contradictions = self._scan_contradictions(chunks)
-
             # 3. Generate Embeddings
             chunks_with_embeddings = self.generate_embeddings(chunks)
             
@@ -90,32 +91,58 @@ class IndexingService:
             collection_name = f"course_{course_id}"
             self.store_chunks(chunks_with_embeddings, collection_name)
             
+            # 5. Contradiction Detection (Automatic after indexing)
+            # Requirements: 9.1 - Flag contradictions for faculty review
+            contradiction_messages = []
+            if check_contradictions and self.contradiction_detector:
+                try:
+                    logger.info(f"Running contradiction detection for course {course_id}")
+                    
+                    # Detect contradictions using semantic similarity
+                    contradictions = self.contradiction_detector.detect_contradictions_in_chunks(
+                        chunks_with_embeddings,
+                        course_id,
+                        similarity_threshold=0.85
+                    )
+                    
+                    # Store contradictions in database for faculty review
+                    if contradictions:
+                        stored_count = self.contradiction_detector.store_contradictions(
+                            contradictions,
+                            course_id
+                        )
+                        contradiction_messages.append(
+                            f"Detected and flagged {stored_count} contradictions for faculty review"
+                        )
+                        
+                        # Add detailed messages for each contradiction
+                        for c in contradictions:
+                            msg = (
+                                f"Contradiction flagged: pages {c.page1} and {c.page2} "
+                                f"(similarity: {c.similarity_score:.3f})"
+                            )
+                            contradiction_messages.append(msg)
+                        
+                        logger.info(f"Flagged {stored_count} contradictions for faculty review")
+                    else:
+                        contradiction_messages.append("No contradictions detected")
+                        logger.info("No contradictions detected")
+                        
+                except Exception as e:
+                    logger.error(f"Contradiction detection failed: {str(e)}")
+                    contradiction_messages.append(f"Contradiction detection error: {str(e)}")
+            
             return IndexingResult(
                 success=True,
                 chunk_count=len(chunks_with_embeddings),
                 collection_id=collection_name,
-                contradictions=contradictions
+                contradictions=contradiction_messages
             )
             
         except Exception as e:
             logger.error(f"Error processing PDF: {str(e)}")
             return IndexingResult(success=False, chunk_count=0, collection_id="", errors=[str(e)])
         
-    def _scan_contradictions(self, chunks: List[Chunk]) -> List[str]:
-        """Scan adjacent chunks for contradictions."""
-        contradictions = []
-        # Limit to first 5 chunks to save tokens/time for MVP
-        limit = min(len(chunks), 5)
-        for i in range(limit - 1):
-            chunk_a = chunks[i]
-            chunk_b = chunks[i+1]
-            
-            result = self.contradiction_detector.detect_contradiction(chunk_a.text, chunk_b.text)
-            if result.has_contradiction:
-                msg = f"Contradiction between Chunk {i} and {i+1}: {result.explanation}"
-                contradictions.append(msg)
-        return contradictions
-
     def extract_text(self, pdf_file: bytes) -> List[PageText]:
         """
         Extract text from each page of the PDF.

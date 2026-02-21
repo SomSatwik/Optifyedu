@@ -29,19 +29,27 @@ def test_process_pdf_with_contradictions(mock_indexing_service):
     mock_indexing_service.tokenizer.decode.return_value = "Chunk text"
 
     # Mock embeddings
-    mock_indexing_service.generate_embeddings = MagicMock(return_value=[
-        MagicMock(chunk_index=0, page_number=1, text="Chunk A"),
-        MagicMock(chunk_index=1, page_number=2, text="Chunk B")
-    ])
+    from services.contradiction import Contradiction
+    mock_chunk1 = MagicMock(chunk_index=0, page_number=1, text="Chunk A", embedding=[0.9, 0.1])
+    mock_chunk2 = MagicMock(chunk_index=1, page_number=2, text="Chunk B", embedding=[0.95, 0.05])
+    mock_indexing_service.generate_embeddings = MagicMock(return_value=[mock_chunk1, mock_chunk2])
     
     # Mock store
     mock_indexing_service.store_chunks = MagicMock()
     
-    # Mock detection
-    mock_indexing_service.contradiction_detector.detect_contradiction.return_value = ContradictionResult(
-        has_contradiction=True,
-        explanation="Contradiction found"
+    # Mock contradiction detection methods
+    mock_contradiction = Contradiction(
+        chunk1_id="id1",
+        chunk2_id="id2",
+        chunk1_text="Chunk A",
+        chunk2_text="Chunk B",
+        page1=1,
+        page2=2,
+        similarity_score=0.9,
+        contradiction_confidence=1.0
     )
+    mock_indexing_service.contradiction_detector.detect_contradictions_in_chunks.return_value = [mock_contradiction]
+    mock_indexing_service.contradiction_detector.store_contradictions.return_value = 1
 
     # Call process_pdf
     result = mock_indexing_service.process_pdf(
@@ -53,10 +61,11 @@ def test_process_pdf_with_contradictions(mock_indexing_service):
     )
     
     assert result.success is True
-    # Should have called detect_contradiction at least once (for 2 chunks, 1 pair)
-    mock_indexing_service.contradiction_detector.detect_contradiction.assert_called()
+    # Should have called detect_contradictions_in_chunks
+    mock_indexing_service.contradiction_detector.detect_contradictions_in_chunks.assert_called_once()
+    # Should have called store_contradictions
+    mock_indexing_service.contradiction_detector.store_contradictions.assert_called_once()
     assert len(result.contradictions) > 0
-    assert "Contradiction found" in result.contradictions[0]
 
 def test_process_pdf_without_contradictions(mock_indexing_service):
     # Same setup but check_contradictions=False

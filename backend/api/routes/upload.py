@@ -14,12 +14,15 @@ async def upload_file(
     subject_name: str = Form(...),
     course_id: str = Form(...),
     institution_id: str = Form(...),
-    check_contradictions: bool = Form(False),
+    check_contradictions: bool = Form(True),
     indexing_service: IndexingService = Depends(get_indexing_service)
 ):
     """
     Upload a PDF file for indexing. 
+    Automatically runs contradiction detection after indexing and flags contradictions for faculty review.
     Returns immediately with a processing status / task ID (simulated by returning result directly for MVP).
+    
+    Requirements: 9.1 - Run contradiction detection after chunks are indexed
     """
     if not file.filename.lower().endswith('.pdf'):
         raise HTTPException(status_code=400, detail="Only PDF files are supported")

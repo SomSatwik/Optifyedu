@@ -68,8 +68,8 @@ class AnalyticsService:
                 INSERT INTO questions (
                     id, course_id, user_id, question_text, answer_text,
                     confidence_level, average_similarity, risk_tag,
-                    refused, refusal_reason, created_at
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    refused, refusal_reason, grounding_validated, created_at
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             ''', (
                 question_id,
                 course_id,
@@ -81,6 +81,7 @@ class AnalyticsService:
                 result.confidence.risk_tag.value,
                 result.refused,
                 result.refusal_reason,
+                grounding_validated,
                 datetime.now()
             ))
             
@@ -116,18 +117,21 @@ class AnalyticsService:
                 conn.close()
             return None
 
-    def get_analytics(self, course_id: str) -> Optional[AnalyticsSummary]:
+    def get_analytics(self, course_id: str, start_date: Optional[datetime] = None, end_date: Optional[datetime] = None) -> Optional[AnalyticsSummary]:
         """
-        Get aggregated analytics for a course from PostgreSQL.
+        Get aggregated analytics for a course from PostgreSQL with optional date range filtering.
         
         Implements Requirements 7.1, 7.2, 7.3:
         - Query questions table for total count
         - Calculate confidence level breakdown percentages
         - Identify most frequently asked topics
         - Order topics by question count (descending)
+        - Support optional date range filtering
         
         Args:
             course_id: UUID of the course
+            start_date: Optional start date for filtering
+            end_date: Optional end date for filtering
             
         Returns:
             AnalyticsSummary with aggregated statistics
@@ -136,14 +140,28 @@ class AnalyticsService:
             conn = self._get_connection()
             cursor = conn.cursor(cursor_factory=RealDictCursor)
             
+            # Build WHERE clause with optional date filtering
+            where_clauses = ["course_id = %s"]
+            params = [course_id]
+            
+            if start_date:
+                where_clauses.append("created_at >= %s")
+                params.append(start_date)
+            
+            if end_date:
+                where_clauses.append("created_at <= %s")
+                params.append(end_date)
+            
+            where_clause = " AND ".join(where_clauses)
+            
             # Requirement 7.1: Query questions table for total count
-            cursor.execute('''
+            cursor.execute(f'''
                 SELECT 
                     COUNT(*) as total,
                     AVG(average_similarity) as avg_conf
                 FROM questions
-                WHERE course_id = %s
-            ''', (course_id,))
+                WHERE {where_clause}
+            ''', params)
             row = cursor.fetchone()
             total_questions = row['total']
             avg_conf = row['avg_conf'] or 0.0
@@ -164,12 +182,12 @@ class AnalyticsService:
                 )
 
             # Requirement 7.2: Calculate confidence level breakdown percentages
-            cursor.execute('''
+            cursor.execute(f'''
                 SELECT confidence_level, COUNT(*) as count
                 FROM questions
-                WHERE course_id = %s
+                WHERE {where_clause}
                 GROUP BY confidence_level
-            ''', (course_id,))
+            ''', params)
             confidence_counts = {row['confidence_level']: row['count'] for row in cursor.fetchall()}
             
             # Calculate percentages
@@ -180,48 +198,41 @@ class AnalyticsService:
                 confidence_breakdown[level] = round(percentage, 2)
             
             # Risk distribution
-            cursor.execute('''
+            cursor.execute(f'''
                 SELECT risk_tag, COUNT(*) as count
                 FROM questions
-                WHERE course_id = %s
+                WHERE {where_clause}
                 GROUP BY risk_tag
-            ''', (course_id,))
+            ''', params)
             risk_dist = {row['risk_tag']: row['count'] for row in cursor.fetchall()}
             
             # Requirement 7.3: Identify most frequently asked topics
             # Extract topics from chunk metadata in question_sources
-            # We need to parse the metadata field or use a separate topic tracking mechanism
-            # For now, we'll extract topics from chunk_text patterns or use a simple approach
-            # Since topics are stored in ChromaDB metadata, we need to track them differently
-            # Let's use a query that extracts topics from the sources
-            cursor.execute('''
+            cursor.execute(f'''
                 SELECT qs.chunk_id, COUNT(DISTINCT q.id) as question_count
                 FROM question_sources qs
                 JOIN questions q ON qs.question_id = q.id
-                WHERE q.course_id = %s
+                WHERE {where_clause}
                 GROUP BY qs.chunk_id
                 ORDER BY question_count DESC
                 LIMIT 10
-            ''', (course_id,))
+            ''', params)
             
-            # For now, we'll use chunk_id as a proxy for topics
-            # In a production system, we'd store topic information in the database
-            # or extract it from chunk metadata
             topic_data = cursor.fetchall()
             most_asked_topics = [(row['chunk_id'], row['question_count']) for row in topic_data]
             
             # Learning gaps (using detect_learning_gaps method)
-            learning_gaps = self.detect_learning_gaps(course_id)
+            learning_gaps = self.detect_learning_gaps(course_id, start_date=start_date, end_date=end_date)
             
             # Heatmap (Page coverage from question_sources)
-            cursor.execute('''
+            cursor.execute(f'''
                 SELECT qs.page_number, COUNT(*) as count
                 FROM question_sources qs
                 JOIN questions q ON qs.question_id = q.id
-                WHERE q.course_id = %s AND qs.page_number IS NOT NULL
+                WHERE {where_clause} AND qs.page_number IS NOT NULL
                 GROUP BY qs.page_number
                 ORDER BY qs.page_number
-            ''', (course_id,))
+            ''', params)
             heatmap = {row['page_number']: row['count'] for row in cursor.fetchall()}
             
             cursor.close()
@@ -249,7 +260,9 @@ class AnalyticsService:
         self,
         course_id: str,
         min_questions: int = 3,
-        confidence_threshold: float = 0.6
+        confidence_threshold: float = 0.6,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None
     ) -> List['LearningGap']:
         """
         Detect learning gaps by identifying topics with multiple low-confidence questions.
@@ -259,11 +272,14 @@ class AnalyticsService:
         - Collect example questions for each gap
         - Calculate gap statistics (question count, average confidence)
         - Provide page numbers where the topic appears
+        - Support optional date range filtering
         
         Args:
             course_id: UUID of the course
             min_questions: Minimum number of questions to flag a gap (default: 3)
             confidence_threshold: Maximum average confidence to flag a gap (default: 0.6)
+            start_date: Optional start date for filtering
+            end_date: Optional end date for filtering
             
         Returns:
             List of LearningGap objects with detailed statistics
@@ -274,10 +290,25 @@ class AnalyticsService:
             conn = self._get_connection()
             cursor = conn.cursor(cursor_factory=RealDictCursor)
             
+            # Build WHERE clause with optional date filtering
+            where_clauses = ["q.course_id = %s"]
+            params = [course_id]
+            
+            if start_date:
+                where_clauses.append("q.created_at >= %s")
+                params.append(start_date)
+            
+            if end_date:
+                where_clauses.append("q.created_at <= %s")
+                params.append(end_date)
+            
+            where_clause = " AND ".join(where_clauses)
+            
+            # Add min_questions and confidence_threshold to params
+            params.extend([min_questions, confidence_threshold])
+            
             # Query to find topics with their question counts and average confidence
-            # We extract topics from the question_sources metadata
-            # Group by topic, count questions, and calculate average confidence
-            cursor.execute('''
+            cursor.execute(f'''
                 WITH topic_questions AS (
                     SELECT 
                         qs.chunk_id,
@@ -287,7 +318,7 @@ class AnalyticsService:
                         qs.page_number
                     FROM question_sources qs
                     JOIN questions q ON qs.question_id = q.id
-                    WHERE q.course_id = %s
+                    WHERE {where_clause}
                 ),
                 topic_stats AS (
                     SELECT 
@@ -311,7 +342,7 @@ class AnalyticsService:
                 JOIN topic_questions tq ON ts.topic = tq.chunk_id
                 GROUP BY ts.topic, ts.question_count, ts.avg_confidence, ts.page_numbers
                 ORDER BY ts.question_count DESC, ts.avg_confidence ASC
-            ''', (course_id, min_questions, confidence_threshold))
+            ''', params)
             
             rows = cursor.fetchall()
             cursor.close()

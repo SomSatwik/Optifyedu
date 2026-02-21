@@ -41,6 +41,7 @@ CREATE TABLE questions (
     risk_tag VARCHAR(50) CHECK (risk_tag IN ('SOURCE_BACKED', 'PARTIALLY_INFERRED', 'OUTSIDE_SYLLABUS')),
     refused BOOLEAN DEFAULT FALSE,
     refusal_reason TEXT,
+    grounding_validated BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

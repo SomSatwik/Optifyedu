@@ -317,9 +317,6 @@ def test_property_24_grounding_validation_recording(
     grounding validation was performed.
     
     Validates: Requirements 10.2
-    
-    Note: The current implementation doesn't have a grounding_validated column in the
-    questions table. This test documents the expected behavior for future implementation.
     """
     # Log the question with grounding validation flag
     question_id = analytics_service.log_question(
@@ -333,11 +330,6 @@ def test_property_24_grounding_validation_recording(
     assert question_id is not None, "Question logging should succeed"
     
     # Property: Question should be logged with grounding validation flag
-    # Note: This property test documents the expected behavior
-    # The actual implementation may need to add a grounding_validated column
-    # to the questions table to fully satisfy this requirement
-    
-    # For now, we verify that the question was logged successfully
     conn = analytics_service._get_connection()
     cursor = conn.cursor(cursor_factory=RealDictCursor)
     
@@ -349,9 +341,9 @@ def test_property_24_grounding_validation_recording(
     
     assert logged_question is not None, "Question should be retrievable"
     
-    # TODO: Once grounding_validated column is added to schema, uncomment:
-    # assert logged_question['grounding_validated'] == grounding_validated, \
-    #     "Grounding validation flag should match"
+    # Verify grounding validation flag is stored correctly
+    assert logged_question['grounding_validated'] == grounding_validated, \
+        "Grounding validation flag should match"
     
     cursor.close()
     conn.close()
