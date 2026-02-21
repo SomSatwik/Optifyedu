@@ -1,0 +1,4 @@
+# file: C:\Users\ssoms\OneDrive\Desktop\Application\backend\api\middleware.py
+# hypothesis_version: 6.151.6
+
+[100, 'APP_API_KEY', 'Rate limit exceeded', 'X-API-Key', 'default_dev_key']

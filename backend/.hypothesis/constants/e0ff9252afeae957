@@ -1,0 +1,4 @@
+# file: C:\Users\ssoms\OneDrive\Desktop\Application\backend\api\routes\analytics.py
+# hypothesis_version: 6.151.6
+
+['/analytics', '/{course_id}', 'analytics']

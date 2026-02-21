@@ -1,0 +1,4 @@
+# file: C:\Users\ssoms\OneDrive\Desktop\Application\backend\api\routes\upload.py
+# hypothesis_version: 6.151.6
+
+[400, '.pdf', '/', '/upload', 'upload']

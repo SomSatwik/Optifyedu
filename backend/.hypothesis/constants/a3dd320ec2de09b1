@@ -1,0 +1,4 @@
+# file: C:\Users\ssoms\OneDrive\Desktop\Application\backend\api\routes\query.py
+# hypothesis_version: 6.151.6
+
+['/ask', '/query', 'full', 'query']

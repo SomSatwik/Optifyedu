@@ -1,0 +1,44 @@
+Computer Science 101 - Introduction to Programming
+Spring 2026
+
+Course Information:
+Instructor: Dr. Jane Smith
+Email: jane.smith@university.edu
+Office Hours: Monday and Wednesday, 2-4 PM
+Location: Room 301, Computer Science Building
+
+Course Description:
+This course introduces fundamental programming concepts using Python. Students will learn variables, control structures, functions, and basic data structures.
+
+Grading Criteria:
+- Assignments: 40%
+- Midterm Exam: 25%
+- Final Exam: 30%
+- Class Participation: 5%
+
+Required Materials:
+- Textbook: "Python Programming: An Introduction" by John Doe
+- Laptop with Python 3.10+ installed
+- IDE: VS Code or PyCharm recommended
+
+Weekly Schedule:
+Week 1-2: Variables and Data Types
+Week 3-4: Control Structures (if/else, loops)
+Week 5-6: Functions and Modules
+Week 7-8: Lists and Dictionaries
+Week 9-10: File I/O
+Week 11-12: Object-Oriented Programming Basics
+Week 13-14: Final Project
+Week 15: Review and Final Exam
+
+Assignment Policy:
+All assignments must be submitted via the online portal by 11:59 PM on the due date. Late submissions will receive a 10% penalty per day, up to 3 days. After 3 days, assignments will not be accepted.
+
+Academic Integrity:
+Students are expected to complete all work independently unless group work is explicitly permitted. Plagiarism will result in a failing grade for the assignment and possible disciplinary action.
+
+Attendance Policy:
+Attendance is mandatory. Students are allowed 2 unexcused absences. Each additional absence will result in a 2% deduction from the final grade.
+
+Office Hours:
+Students are encouraged to attend office hours for help with assignments and course material. No appointment necessary.

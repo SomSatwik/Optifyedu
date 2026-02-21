@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  backend:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - DATABASE_URL=postgresql://syllabusguard:password@postgres:5432/syllabusguard
+      - CHROMA_PERSIST_DIRECTORY=/app/chroma_data
+      - CORS_ORIGINS=http://localhost:3000
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - APP_API_KEY=${APP_API_KEY:-default_dev_key}
+    volumes:
+      - ./chroma_data:/app/chroma_data
+      - ./data:/app/data
+    restart: unless-stopped
+    depends_on:
+      - postgres
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: syllabusguard
+      POSTGRES_USER: syllabusguard
+      POSTGRES_PASSWORD: password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+

@@ -1,0 +1,4 @@
+# file: C:\Users\ssoms\OneDrive\Desktop\Application\backend\services\indexing.py
+# hypothesis_version: 6.151.6
+
+[100, 500, 700, 800, 1024, './chroma_data', '429', '500', '503', 'GEMINI_API_KEY', 'PDF', 'PdfReadError', 'chunk_index', 'cl100k_base', 'connection', 'course_id', 'embedding', 'institution_id', 'page_number', 'quota', 'rate limit', 'retrieval_document', 'subject_name', 'timeout', 'topic', 'unavailable']

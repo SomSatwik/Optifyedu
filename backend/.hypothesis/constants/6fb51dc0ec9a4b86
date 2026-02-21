@@ -1,0 +1,4 @@
+# file: C:\Users\ssoms\OneDrive\Desktop\Application\backend\main.py
+# hypothesis_version: 6.151.6
+
+['*', ',', '/', '/api/v1', '/api/v1/query/ask', '/api/v1/upload', '/health', '0.0.0.0', '0.1.0', '8000', 'API_HOST', 'API_PORT', 'CORS_ORIGINS', 'DATABASE_URL', 'GEMINI_API_KEY', 'SyllabusGuard API', '__main__', 'connected', 'database', 'endpoints', 'healthy', 'service', 'status', 'vector_store', 'version']

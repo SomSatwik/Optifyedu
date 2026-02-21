@@ -1,0 +1,4 @@
+# file: C:\Users\ssoms\OneDrive\Desktop\Application\backend\models\data_models.py
+# hypothesis_version: 6.151.6
+
+[0.0, 1.0, 'OUTSIDE_SYLLABUS', 'PARTIALLY_INFERRED', 'SOURCE_BACKED', 'full', 'high', 'hints', 'low', 'medium', 'text cannot be empty']

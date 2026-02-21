@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SyllabusGuard - Demo Interface</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 SyllabusGuard</h1>
+            <p class="subtitle">AI-Powered Syllabus Q&A System</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('upload')">📄 Upload Syllabus</button>
+            <button class="tab" onclick="showTab('query')">❓ Ask Questions</button>
+            <button class="tab" onclick="showTab('analytics')">📊 Analytics</button>
+        </div>
+
+        <!-- Upload Tab -->
+        <div id="upload-tab" class="tab-content active">
+            <div class="card">
+                <h2>Upload PDF Syllabus</h2>
+                <form id="upload-form">
+                    <div class="form-group">
+                        <label for="pdf-file">PDF File:</label>
+                        <input type="file" id="pdf-file" accept=".pdf" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="subject-name">Subject Name:</label>
+                        <input type="text" id="subject-name" placeholder="e.g., Computer Science" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="course-id">Course ID:</label>
+                        <input type="text" id="course-id" placeholder="e.g., CS101" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="institution-id">Institution ID:</label>
+                        <input type="text" id="institution-id" placeholder="e.g., UNIVERSITY" required>
+                    </div>
+                    <div class="form-group checkbox">
+                        <input type="checkbox" id="check-contradictions">
+                        <label for="check-contradictions">Check for contradictions (slower)</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Upload & Process</button>
+                </form>
+                <div id="upload-result" class="result"></div>
+            </div>
+        </div>
+
+        <!-- Query Tab -->
+        <div id="query-tab" class="tab-content">
+            <div class="card">
+                <h2>Ask a Question</h2>
+                <form id="query-form">
+                    <div class="form-group">
+                        <label for="query-course-id">Course ID:</label>
+                        <input type="text" id="query-course-id" placeholder="e.g., CS101" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="question">Question:</label>
+                        <textarea id="question" rows="3" placeholder="What is the grading criteria?" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="answer-mode">Answer Mode:</label>
+                        <select id="answer-mode">
+                            <option value="full">Full (detailed answer)</option>
+                            <option value="strict">Strict (high confidence only)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Ask Question</button>
+                </form>
+                <div id="query-result" class="result"></div>
+            </div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div id="analytics-tab" class="tab-content">
+            <div class="card">
+                <h2>Course Analytics</h2>
+                <form id="analytics-form">
+                    <div class="form-group">
+                        <label for="analytics-course-id">Course ID:</label>
+                        <input type="text" id="analytics-course-id" placeholder="e.g., CS101" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Load Analytics</button>
+                </form>
+                <div id="analytics-result" class="result"></div>
+            </div>
+        </div>
+
+        <footer>
+            <div class="settings">
+                <label for="api-key">API Key:</label>
+                <input type="password" id="api-key" placeholder="Enter your API key" value="default_dev_key">
+                <label for="api-url">API URL:</label>
+                <input type="text" id="api-url" value="http://localhost:8000">
+            </div>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

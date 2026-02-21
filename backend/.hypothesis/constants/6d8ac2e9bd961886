@@ -1,0 +1,4 @@
+# file: C:\Users\ssoms\OneDrive\Desktop\Application\backend\services\indexing.py
+# hypothesis_version: 6.151.6
+
+[100, 700, 1024, './chroma_data', 'GEMINI_API_KEY', 'chunk_index', 'cl100k_base', 'course_id', 'embedding', 'institution_id', 'page_number', 'retrieval_document', 'subject_name', 'topic']

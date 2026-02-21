@@ -1,0 +1,4 @@
+# file: C:\Users\ssoms\OneDrive\Desktop\Application\backend\services\qa_service.py
+# hypothesis_version: 6.151.6
+
+[0.0, 1.0, 1000, './chroma_data', 'GEMINI_API_KEY', 'distances', 'documents', 'embedding', 'gemini-1.5-flash', 'ids', 'metadatas', 'page_number', 'retrieval_query', 'syllabusguard-v1']
